@@ -11,12 +11,14 @@
   "main": "src/index.ts",
   "scripts": {
     "start": "node --experimental-strip-types ./src/index.ts",
-    "test": "node --test --experimental-strip-types src/*.test.ts"
+    "test": "node --test --experimental-strip-types src/*.test.ts",
+    "example:users-table": "node --experimental-strip-types ./src/users-table-example.ts"
   },
   "dependencies": {
     "typescript": "^5.9.3"
   },
   "devDependencies": {
-    "@types/node": "^24.10.1"
+    "@types/node": "^24.10.1",
+    "markdown-table": "^3.0.4"
   }
 }
