@@ -143,9 +143,10 @@ class XLSParser {
             e.name.toLowerCase() === 'workbook' || e.name.toLowerCase() === 'book'
         );
 
+        console.table(this.directoryEntries);
+
         if (!workbookEntry) {
             console.log("No Workbook stream found. Directory listing:");
-            console.table(this.directoryEntries);
             return;
         }
 

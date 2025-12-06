@@ -57,6 +57,11 @@ The Compound File Reader is responsible for
 - Interpreting the File System in to the file
 - Providing an API for looking up the Excel file within the Compound File
 
+The reading of the CFBF is implemented using Node streams. While the CFB format is not sequential it self, the stream serves 2 purposes:
+
+- Reading the File Header - Header is sequential and this allows to validate the file format and version without reading too far in it.
+- Providing a common abstraction - While the Excel file can be spread across CFB, virtual stream will be implemented to provide in in sequential stream for consumption.
+
 ## XLS File Reader
 
 This Component interprets the XLS File itself, inside of the Compound File. It is responsible for:
