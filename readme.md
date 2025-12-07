@@ -35,3 +35,9 @@ OpenOffice's Compound Document Format (PDF)
 Link: [compdocfileformat.pdf (openoffice.org)](https://www.openoffice.org/sc/compdocfileformat.pdf)
 
 Why use it: Great visual explanations of the SAT (Sector Allocation Table) and how the sector chains work.
+
+# Resources
+
+- Node.js Streams Documentation: 
+  - [How To Use Streams](https://nodejs.org/en/learn/modules/how-to-use-streams)
+  - [Node.js v25.2.1 documentation - Streams](https://nodejs.org/api/stream.html)
