@@ -142,3 +142,7 @@ The main strategy will be automated "Snapshot Testing". Converting a known input
     - Excel BIFF Record
     - Excel Row
     - Excel Cell
+
+# Error handling
+
+To handle errors `Result` type is used in most cases. Throw is only used in case of a fatal error where program should terminate.
