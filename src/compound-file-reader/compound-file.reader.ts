@@ -1,6 +1,6 @@
 import { once } from "node:events";
 import { open, type FileHandle } from "node:fs/promises";
-import { CFBF_SIGNATURE } from "./constants.ts";
+import { CFBF_SIGNATURE, HEADER_SIZE } from "./constants.ts";
 import { validateSignature } from "./signature.validator.ts";
 
 export class CompoundFileReader {
@@ -50,15 +50,35 @@ export class CompoundFileReader {
 
     await once(stream, "readable");
 
-    let counter = 3;
+    // TODO: Extract the following code to a helper function
+    const headerBuffer = Buffer.alloc(HEADER_SIZE - 8); // We already read the signature
+    let bytesCopied = 0;
+    // If the last chunk was larger then needed for signature
+    let chunkLeft = Buffer.alloc(0);
+
     for await (const chunk of stream) {
       const chunkBuf = Buffer.isBuffer(chunk) ? chunk : Buffer.from(chunk);
       console.log(chunkBuf.toString("hex"));
-      counter--;
-      if (counter === 0) {
+      const end = Math.min(chunkBuf.length, headerBuffer.length - bytesCopied);
+      const headerChunk = chunkBuf.subarray(0, end);
+
+      headerBuffer.set(headerChunk, bytesCopied);
+      bytesCopied += headerChunk.length;
+
+      if (bytesCopied >= headerBuffer.length) {
+        if (headerChunk.length < chunkBuf.length) {
+          chunkLeft = chunkBuf.subarray(headerChunk.length);
+        }
         break;
       }
     }
+
+    if (chunkLeft.length > 0) {
+      // Restore the stream position after the signature
+      stream.unshift(chunkLeft);
+    }
+
+    console.log(headerBuffer.toString('hex'));
 
     // const streamLeft = Readable.from(result.value);
 

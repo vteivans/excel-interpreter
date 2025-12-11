@@ -1,3 +1,3 @@
 export const CFBF_SIGNATURE = Buffer.from([0xD0, 0xCF, 0x11, 0xE0, 0xA1, 0xB1, 0x1A, 0xE1]);
-// const HEADER_SIZE = 512;
+export const HEADER_SIZE = 512;
 // const DIR_ENTRY_SIZE = 128;
