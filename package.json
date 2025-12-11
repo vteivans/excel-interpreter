@@ -11,7 +11,8 @@
   "main": "src/index.ts",
   "scripts": {
     "start": "node --experimental-strip-types ./src/index.ts",
-    "test": "node --test --experimental-strip-types src/*.spec.ts src/**/*.spec.ts",
+    "test": "t(){ if [ $# -eq 0 ]; then set -- src/*.spec.ts src/**/*.spec.ts; fi; node --test --experimental-strip-types \"$@\"; }; t",
+    "test:watch": "t(){ if [ $# -eq 0 ]; then set -- src/*.spec.ts src/**/*.spec.ts; fi; node --test --experimental-strip-types --watch \"$@\"; }; t",
     "example:users-table": "node --experimental-strip-types ./src/users-table-example.ts"
   },
   "devDependencies": {

@@ -1,9 +1,9 @@
 import assert from "node:assert";
+import { once } from "node:events";
 import { open } from "node:fs/promises";
 import { Readable } from "node:stream";
 import { describe, test } from "node:test";
 import { inspect } from "util";
-import { assertInstanceOf } from "../../testing-helpers/asserts.ts";
 import { CFBF_SIGNATURE } from "./constants.ts";
 import { validateSignature } from "./signature.validator.ts";
 
@@ -21,8 +21,6 @@ describe("Test signature validation", () => {
     assert.partialDeepStrictEqual(result, {
       type: "Ok",
     });
-
-    assertInstanceOf(result.value, Buffer);
   });
 
   test("Valid Signature with chunkLeft", async () => {
@@ -44,10 +42,10 @@ describe("Test signature validation", () => {
         }),
     );
 
-    assert.equal(
-      result.value.toString("hex"),
-      Buffer.from("xx").toString("hex"),
-    );
+    await once(stream, "readable");
+    const chunkLeft = stream.read();
+
+    assert.equal(chunkLeft.toString("hex"), Buffer.from("xx").toString("hex"));
   });
 
   test("Invalid signature", async () => {
