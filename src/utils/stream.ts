@@ -44,11 +44,11 @@ export async function readBytesFromStream(
       streamErrorPromise,
     ]);
 
-    if (event.type === "error") {
-      return err(streamError(event.event));
-    }
+    if (event.type !== "readable") {
+      if (event.type !== "end") {
+        return err(streamError(event.event));
+      }
 
-    if (!("type" in event) || event.type != "readable") {
       break;
     }
 
