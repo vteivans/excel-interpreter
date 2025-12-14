@@ -1,6 +1,7 @@
+import { Buffer } from "node:buffer";
 import { once } from "node:events";
 import { type Readable } from "node:stream";
-import { err, ok, type Result } from "../errors/result.ts";
+import { err, ok, type Result } from "../utils/result.ts";
 
 export type ValidationError = ReturnType<typeof validationError>;
 
