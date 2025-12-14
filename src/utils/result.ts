@@ -1,10 +1,6 @@
-export type Result<T, E extends BaseError> = Ok<T> | Err<E>;
+import { unknownError, type BaseError } from "./error.ts";
 
-export type BaseError = {
-  name: string;
-  message: string;
-  cause?: unknown;
-};
+export type Result<T, E extends BaseError> = Ok<T> | Err<E>;
 
 export type Ok<T> = {
   readonly type: "Ok";
@@ -26,29 +22,6 @@ export function ok<T>(value: T): Ok<T> {
 
 export function unknownErr(
   e: unknown,
-): Err<{ name: "unknown"; message: "Unknown Error"; cause: unknown }> {
-  return err({ name: "unknown", message: "Unknown Error", cause: e });
-}
-
-export function isBaseError(e: unknown): e is BaseError {
-  return (
-    typeof e === "object" &&
-    e !== null &&
-    "name" in e &&
-    "message" in e &&
-    typeof e.name === "string" &&
-    typeof e.message === "string"
-  );
-}
-
-export function toError(e: unknown): Err<BaseError> {
-  if (e instanceof Error) {
-    return err(e);
-  }
-
-  if (isBaseError(e)) {
-    return err(e);
-  }
-
-  return unknownErr(e);
+): Err<ReturnType<typeof unknownError>> {
+  return err(unknownError(e));
 }

@@ -1,6 +1,7 @@
 import { Buffer } from "node:buffer";
 import { once } from "node:events";
 import type { Readable } from "node:stream";
+import { toError } from "./error.ts";
 import type { Result } from "./result.ts";
 import { err, ok } from "./result.ts";
 
@@ -30,7 +31,12 @@ export async function readBytesFromStream(
     }));
   let bytesCopied = 0;
 
-  outer: while (!stream.readableEnded && !stream.errored) {
+  const error = detectErrorState(stream);
+  if (error) {
+    return err(error);
+  }
+
+  outer: while (!stream.readableEnded && !stream.destroyed) {
     let event = await Promise.race([
       once(stream, "readable", { signal: ac.signal })
         .then((event) => ({
@@ -83,10 +89,43 @@ export async function readBytesFromStream(
   return ok(resultBuffer);
 }
 
-function streamError(cause: unknown) {
+function streamError(cause: unknown, message = "Stream Error") {
   return {
     name: "StreamError",
-    message: "Stream Error",
-    cause,
+    message,
+    cause: toError(cause),
   } as const;
+}
+
+function detectErrorState(stream: Readable): StreamError | void {
+  if (stream.readableAborted) {
+    return streamError(
+      stream.errored ?? new Error("Stream Aborted"),
+      "Stream Aborted",
+    );
+  }
+  if (stream.destroyed) {
+    return streamError(
+      stream.errored ?? new Error("Stream Destroyed"),
+      "Stream Destroyed",
+    );
+  }
+  if (stream.errored) {
+    return streamError(
+      stream.errored,
+      "Stream Error",
+    );
+  }
+  if (stream.errored) {
+    return streamError(
+      stream.errored,
+      "Stream Error",
+    );
+  }
+  if (stream.readableEnded) {
+    return streamError(
+      "Stream Ended",
+      "Stream Ended",
+    );
+  }
 }

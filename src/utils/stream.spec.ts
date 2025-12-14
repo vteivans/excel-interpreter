@@ -162,4 +162,35 @@ describe("readBytesFromStream", () => {
     const streamBuf = Buffer.concat(buffArr);
     assert.equal(streamBuf.toString(), "");
   });
+
+  it("Should Return Error on Aborted Stream", async () => {
+    const stream = Readable.from([Buffer.from("abcdefghijk")], {
+      highWaterMark: 4,
+    });
+    const timeoutMs = 1000;
+
+    for await (const _ of stream) {
+      break;
+    }
+
+    const res = await Promise.race([
+      readBytesFromStream(stream, 12),
+      setTimeout(timeoutMs).then(() => {
+        throw new Error(
+          `Read Bytes timeout (${timeoutMs}ms). Likely infinite loop.`,
+        );
+      }),
+    ]);
+
+    assert.partialDeepStrictEqual(res, {
+      type: "Err",
+      value: {
+        name: "StreamError",
+        message: "Stream Aborted",
+      },
+    });
+
+    assert.strictEqual(res.type, "Err");
+    assert.strictEqual(res.value.cause.name, "AbortError");
+  });
 });
