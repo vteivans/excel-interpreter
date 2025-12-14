@@ -6,14 +6,6 @@ import { err, ok } from "./result.ts";
 
 export type StreamError = ReturnType<typeof streamError>;
 
-function streamError(cause: unknown) {
-  return {
-    name: "StreamError",
-    message: "Stream Error",
-    cause,
-  } as const;
-}
-
 export async function readBytesFromStream(
   stream: Readable,
   n: number,
@@ -89,4 +81,12 @@ export async function readBytesFromStream(
   }
 
   return ok(resultBuffer);
+}
+
+function streamError(cause: unknown) {
+  return {
+    name: "StreamError",
+    message: "Stream Error",
+    cause,
+  } as const;
 }
