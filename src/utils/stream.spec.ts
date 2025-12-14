@@ -3,6 +3,7 @@ import { Buffer } from "node:buffer";
 import { nextTick } from "node:process";
 import { Readable } from "node:stream";
 import { describe, it } from "node:test";
+import { setTimeout } from "node:timers/promises";
 import { promisify } from "node:util";
 import { readBytesFromStream } from "./stream.ts";
 
@@ -11,7 +12,16 @@ describe("readBytesFromStream", () => {
     const stream = Readable.from([Buffer.from("abcdefghijk")], {
       highWaterMark: 6,
     });
-    const res = await readBytesFromStream(stream, 6);
+    const timeoutMs = 1000;
+
+    const res = await Promise.race([
+      readBytesFromStream(stream, 6),
+      setTimeout(timeoutMs).then(() => {
+        throw new Error(
+          `Read Bytes timeout (${timeoutMs}ms). Likely infinite loop.`,
+        );
+      }),
+    ]);
 
     // Validate the result
     assert.equal(res.type, "Ok");
@@ -31,7 +41,16 @@ describe("readBytesFromStream", () => {
     const stream = Readable.from([Buffer.from("abcdefghijk")], {
       highWaterMark: 6,
     });
-    const res = await readBytesFromStream(stream, 4);
+    const timeoutMs = 1000;
+
+    const res = await Promise.race([
+      readBytesFromStream(stream, 4),
+      setTimeout(timeoutMs).then(() => {
+        throw new Error(
+          `Read Bytes timeout (${timeoutMs}ms). Likely infinite loop.`,
+        );
+      }),
+    ]);
 
     assert.equal(res.type, "Ok");
     assert.equal(res.value.toString(), "abcd");
@@ -50,7 +69,17 @@ describe("readBytesFromStream", () => {
     const stream = Readable.from([Buffer.from("abcdefghijk")], {
       highWaterMark: 6,
     });
-    const res = await readBytesFromStream(stream, 8);
+    const timeoutMs = 1000;
+
+    const res = await Promise.race([
+      readBytesFromStream(stream, 8),
+      setTimeout(timeoutMs).then(() => {
+        throw new Error(
+          `Read Bytes timeout (${timeoutMs}ms). Likely infinite loop.`,
+        );
+      }),
+    ]);
+
     assert.equal(res.type, "Ok");
     assert.equal(res.value.toString(), "abcdefgh");
 
@@ -68,7 +97,18 @@ describe("readBytesFromStream", () => {
     const stream = Readable.from([Buffer.from("abcdefghijk")], {
       highWaterMark: 6,
     });
-    const res = await readBytesFromStream(stream, 12);
+
+    const timeoutMs = 1000;
+
+    const res = await Promise.race([
+      readBytesFromStream(stream, 12),
+      setTimeout(timeoutMs).then(() => {
+        throw new Error(
+          `Read Bytes timeout (${timeoutMs}ms). Likely infinite loop.`,
+        );
+      }),
+    ]);
+
     assert.equal(res.type, "Ok");
     assert.equal(res.value.toString(), "abcdefghijk");
 
@@ -86,12 +126,21 @@ describe("readBytesFromStream", () => {
     const stream = Readable.from([Buffer.from("abcdefghijk")], {
       highWaterMark: 6,
     });
+
+    const timeoutMs = 1000;
     const resPromise = readBytesFromStream(stream, 12);
 
-    const [res] = await Promise.all([
-      resPromise,
-      promisify(nextTick)().then(() => {
-        stream.emit("error", new Error("Stream Error"));
+    const res = await Promise.race([
+      Promise.all([
+        resPromise,
+        promisify(nextTick)().then(() => {
+          stream.emit("error", new Error("Stream Error"));
+        }),
+      ]).then(([res]) => res),
+      setTimeout(timeoutMs).then(() => {
+        throw new Error(
+          `Read Bytes timeout (${timeoutMs}ms). Likely infinite loop.`,
+        );
       }),
     ]);
 
