@@ -1,6 +1,7 @@
 import { err, ok, type Result } from "../../utils/result.ts";
 import {
   invalidBufferSizeError,
+  type BufferField,
   type BufferFieldError,
 } from "../buffer-field.type.ts";
 
@@ -8,7 +9,7 @@ export function createDIFATField(
   headerBuffer: Buffer,
   offset = 68,
   fieldName = "difat",
-): Result<number[], BufferFieldError> {
+): Result<BufferField & { value: number[] }, BufferFieldError> {
   // TODO: take number of difat sectors as param, to properly create the difat array
   const difatSizeBytes = 436;
   const difatBuf = headerBuffer.subarray(offset, offset + difatSizeBytes);
@@ -24,5 +25,5 @@ export function createDIFATField(
     difatValues.push(difatBuf.readUint32LE(i));
   }
 
-  return ok(difatValues);
+  return ok({ buffer: difatBuf, value: difatValues });
 }

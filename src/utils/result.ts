@@ -20,8 +20,15 @@ export function ok<T>(value: T): Ok<T> {
   return { type: "Ok", value };
 }
 
-export function unknownErr(
-  e: unknown,
-): Err<ReturnType<typeof unknownError>> {
+export function unknownErr(e: unknown): Err<ReturnType<typeof unknownError>> {
   return err(unknownError(e));
+}
+
+export function unwrapResult<T, E extends BaseError>(result: Result<T, E>): T {
+  if (result.type === "Err") {
+    throw new Error(`[${result.value.name}] ${result.value.message}`, {
+      cause: result.value,
+    });
+  }
+  return result.value;
 }

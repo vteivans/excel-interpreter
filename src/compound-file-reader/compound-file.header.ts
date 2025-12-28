@@ -1,5 +1,5 @@
 import { toError } from "../utils/error.ts";
-import { err, ok, type Result } from "../utils/result.ts";
+import { err, ok, unwrapResult, type Result } from "../utils/result.ts";
 import {
   createInvalidBufferValueError,
   type BufferField,
@@ -69,7 +69,7 @@ export type CompoundFileHeader = {
   readonly numberOfMiniFATSectors: IntField;
   readonly difatStartSectorLocation: IntField;
   readonly numberOfDIFATSectors: IntField;
-  readonly difat: BufferField;
+  readonly difat: BufferField & { value: number[] };
 };
 
 export type HeaderError = ReturnType<typeof headerError>;
@@ -172,6 +172,12 @@ export function parseCompoundFileHeader(
     return err(headerValidationError(errors, headerBuffer));
   }
 
+  if ((majorVersionRes.value as IntField).value !== 3) {
+    throw new Error("Unsupported major version", {
+      cause: { majorVersion: majorVersionRes.value, expected: 3 },
+    });
+  }
+
   // console.log({
   //   fileSize: 1,
   //   minorVersion: debugResult(minorVersionRes),
@@ -196,24 +202,24 @@ export function parseCompoundFileHeader(
 
   return ok({
     fileSize: 1,
-    minorVersion: minorVersionRes.value as IntField,
-    majorVersion: majorVersionRes.value as IntField,
-    byteOrder: byteOrderRes.value as IntField,
-    sectorSize: sectorSizeRes.value as IntField,
-    miniStreamSectorSize: miniStreamSectorSizeRes.value as IntField,
-    reserved: reservedRes.value as BufferField,
-    numberOfDirectorySectors: numberOfDirectorySectorsRes.value as IntField,
-    numberOfFATSectors: numberOfFATSectorsRes.value as IntField,
-    firstDirectorySectorLocation:
-      firstDirectorySectorLocationRes.value as IntField,
-    transactionSignatureNumber: transactionSignatureNumberRes.value as IntField,
-    miniStreamSizeCutoff: miniStreamSizeCutoffRes.value as IntField,
-    miniFATStartingSectorLocation:
-      miniFATStartingSectorLocationRes.value as IntField,
-    numberOfMiniFATSectors: numberOfMiniFATSectorsRes.value as IntField,
-    difatStartSectorLocation: difatStartSectorLocationRes.value as IntField,
-    numberOfDIFATSectors: numberOfDIFATSectorsRes.value as IntField,
-    difat: difatRes.value as BufferField,
+    minorVersion: unwrapResult(minorVersionRes),
+    majorVersion: unwrapResult(majorVersionRes),
+    byteOrder: unwrapResult(byteOrderRes),
+    sectorSize: unwrapResult(sectorSizeRes),
+    miniStreamSectorSize: unwrapResult(miniStreamSectorSizeRes),
+    reserved: unwrapResult(reservedRes),
+    numberOfDirectorySectors: unwrapResult(numberOfDirectorySectorsRes),
+    numberOfFATSectors: unwrapResult(numberOfFATSectorsRes),
+    firstDirectorySectorLocation: unwrapResult(firstDirectorySectorLocationRes),
+    transactionSignatureNumber: unwrapResult(transactionSignatureNumberRes),
+    miniStreamSizeCutoff: unwrapResult(miniStreamSizeCutoffRes),
+    miniFATStartingSectorLocation: unwrapResult(
+      miniFATStartingSectorLocationRes,
+    ),
+    numberOfMiniFATSectors: unwrapResult(numberOfMiniFATSectorsRes),
+    difatStartSectorLocation: unwrapResult(difatStartSectorLocationRes),
+    numberOfDIFATSectors: unwrapResult(numberOfDIFATSectorsRes),
+    difat: unwrapResult(difatRes),
   });
 }
 
