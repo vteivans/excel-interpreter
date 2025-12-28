@@ -1,33 +1,32 @@
-import { err, ok, type Result } from "../../utils/result.ts";
+import { err, type Result } from "../../utils/result.ts";
 import { CFBF_BYTE_ORDER_LE } from "../constants.ts";
 import {
-  intFieldNotANumberError,
   intFieldRangeError,
-  readIntField,
+  createIntField,
   type IntField,
   type IntFieldError,
 } from "./int.field.ts";
 
 export function createByteOrderField(
   headerBuffer: Buffer,
+  offset = 20,
   fieldName = "byteOrder",
 ): Result<IntField, IntFieldError> {
-  const offset = 20;
-  const byteOrderBuf = headerBuffer.subarray(offset, offset + 2);
-
-  const result = readIntField(byteOrderBuf, 2);
+  const result = createIntField(headerBuffer, offset, fieldName, 2);
   if (result.type === "Err") {
-    return err(intFieldNotANumberError(fieldName, offset, result.value));
+    return result;
   }
 
-  if (result.value !== CFBF_BYTE_ORDER_LE) {
+  if (result.value.value !== CFBF_BYTE_ORDER_LE) {
     return err(
-      intFieldRangeError(fieldName, offset, CFBF_BYTE_ORDER_LE, result.value),
+      intFieldRangeError(
+        fieldName,
+        offset,
+        CFBF_BYTE_ORDER_LE,
+        result.value.value,
+      ),
     );
   }
 
-  return ok({
-    buffer: byteOrderBuf,
-    value: result.value,
-  });
+  return result;
 }

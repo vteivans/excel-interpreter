@@ -1,9 +1,8 @@
 import { err, ok, type Result } from "../../utils/result.ts";
-import type { IHeaderField } from "./header-field.abstract.ts";
+import type { IHeaderField } from "../header-field.abstract.ts";
 import {
-  intFieldNotANumberError,
+  createIntField,
   intFieldRangeError,
-  readIntField,
   type IntField,
   type IntFieldError,
 } from "./int.field.ts";
@@ -17,7 +16,7 @@ export class MinorVersionField implements IHeaderField<number> {
     this.value = value;
   }
 
-  getValue(): number {
+  valueOf(): number {
     return this.value;
   }
 
@@ -36,24 +35,20 @@ export class MinorVersionField implements IHeaderField<number> {
 
 export function createMinorVersionField(
   headerBuffer: Buffer,
+  offset = 16,
   fieldName = "minorVersion",
 ): Result<IntField, IntFieldError> {
-  const offset = 16;
-  const minorVersionBuf = headerBuffer.subarray(offset, offset + 2);
-  const result = readIntField(minorVersionBuf, 2);
+  const result = createIntField(headerBuffer, offset, fieldName, 2);
 
   if (result.type === "Err") {
-    return err(intFieldNotANumberError(fieldName, offset, result.value));
+    return result;
   }
 
-  if (result.value < 1 || result.value > 62) {
+  if (result.value.value < 1 || result.value.value > 62) {
     return err(
-      intFieldRangeError(fieldName, offset, [1, null, 62], result.value),
+      intFieldRangeError(fieldName, offset, [1, null, 62], result.value.value),
     );
   }
 
-  return ok({
-    buffer: minorVersionBuf,
-    value: result.value,
-  });
+  return result;
 }

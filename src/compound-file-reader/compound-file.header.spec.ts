@@ -1,3 +1,4 @@
+import assert from "node:assert";
 import { describe, test } from "node:test";
 import { parseCompoundFileHeader } from "./compound-file.header.ts";
 
@@ -12,6 +13,6 @@ describe("CompoundFileHeader", () => {
     const headerBuf = Buffer.from(HEADER_BUFFER_FIXTURE);
     const headerRes = parseCompoundFileHeader(headerBuf);
     console.dir(headerRes, { depth: 10 });
-    console.log(1 << 6);
+    assert.equal(headerRes.type, "Ok");
   });
 });

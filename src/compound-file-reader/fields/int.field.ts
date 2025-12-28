@@ -1,25 +1,58 @@
 import { err, ok, type Result } from "../../utils/result.ts";
-import type { BufferField } from "./buffer.field.ts";
+import type { BufferField } from "../buffer-field.type.ts";
 
 export type IntField = BufferField & {
   value: number;
 };
-export type IntFieldError = ReturnType<
-  typeof intFieldNotANumberError | typeof intFieldRangeError
+export type IntFieldNotANumberError = ReturnType<
+  typeof intFieldNotANumberError
 >;
-export type NotANumberError = ReturnType<typeof notANumberError>;
+export type IntFieldError =
+  | IntFieldNotANumberError
+  | ReturnType<typeof intFieldRangeError>;
+
+export function createIntField(
+  buffer: Buffer,
+  offset: number,
+  fieldName: string,
+  sizeBytes: 2 | 4,
+): Result<IntField, IntFieldNotANumberError> {
+  const numberBuf = buffer.subarray(offset, offset + sizeBytes);
+  try {
+    switch (sizeBytes) {
+      case 2:
+        return ok({
+          buffer: numberBuf,
+          value: numberBuf.readUInt16LE(),
+        }); // that's 2 bytes for version
+      case 4:
+        return ok({
+          buffer: numberBuf,
+          value: numberBuf.readUInt32LE(),
+        }); // that's 4 bytes for version
+      default:
+        throw new Error("Invalid Number Buffer size", {
+          cause: { sizeBytes, buffer: numberBuf },
+        });
+    }
+  } catch (error) {
+    return err(intFieldNotANumberError(fieldName, offset, numberBuf, error));
+  }
+}
 
 export function intFieldNotANumberError(
   field: string,
   offset: number,
-  error: NotANumberError,
+  actual: Buffer,
+  error: unknown,
 ) {
   return {
     name: "IntFieldError",
-    message: `Invalid ${field}: Value "${error.cause.actual.toString("hex")}" is not a number`,
+    message: `Invalid ${field}: Value "${actual.toString("hex")}" is not a number`,
     cause: {
       field,
       offset,
+      actual,
       error,
     },
   };
@@ -52,33 +85,4 @@ export function intFieldRangeError(
       actual,
     },
   };
-}
-
-function notANumberError(buffer: Buffer, error?: unknown) {
-  return {
-    name: "NotANumberError",
-    message: `Input buffer (${buffer.toString("hex")}) is not a number.`,
-    cause: {
-      actual: buffer,
-      error,
-    },
-  };
-}
-
-export function readIntField(
-  buffer: Buffer,
-  sizeBytes: 2 | 4,
-): Result<number, NotANumberError> {
-  try {
-    switch (sizeBytes) {
-      case 2:
-        return ok(buffer.readUInt16LE()); // that's 2 bytes for version
-      case 4:
-        return ok(buffer.readUInt32LE()); // that's 4 bytes for version
-      default:
-        throw new Error("Invalid Number Buffer size", { cause: sizeBytes });
-    }
-  } catch (error) {
-    return err(notANumberError(buffer, error));
-  }
 }

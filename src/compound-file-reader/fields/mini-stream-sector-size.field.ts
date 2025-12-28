@@ -1,36 +1,36 @@
 import { err, ok, type Result } from "../../utils/result.ts";
+import { CFBF_MINI_STREAM_SECTOR_SIZE } from "../constants.ts";
 import {
-  intFieldNotANumberError,
   intFieldRangeError as createFieldRangeError,
-  readIntField,
+  createIntField,
   type IntField,
   type IntFieldError,
 } from "./int.field.ts";
 
 export function createMiniStreamSectorSizeField(
   headerBuffer: Buffer,
+  offset = 24,
   fieldName = "miniStreamSectorSize",
 ): Result<IntField, IntFieldError> {
-  const offset = 24;
-  const miniStreamSectorSizeShiftBuf = headerBuffer.subarray(
-    offset,
-    offset + 2,
-  );
-
-  const result = readIntField(miniStreamSectorSizeShiftBuf, 2);
+  const result = createIntField(headerBuffer, offset, fieldName, 2);
   if (result.type === "Err") {
+    return result;
+  }
+
+  const miniStreamSectorSize = 1 << result.value.value;
+  if (miniStreamSectorSize !== CFBF_MINI_STREAM_SECTOR_SIZE) {
     return err(
-      intFieldNotANumberError(fieldName, offset, result.value),
+      createFieldRangeError(
+        fieldName,
+        offset,
+        CFBF_MINI_STREAM_SECTOR_SIZE,
+        miniStreamSectorSize,
+      ),
     );
   }
 
-  const miniStreamSectorSize = 1 << result.value;
-  if (miniStreamSectorSize !== 64) {
-    return err(createFieldRangeError(fieldName, offset, 64, miniStreamSectorSize));
-  }
-
   return ok({
-    buffer: miniStreamSectorSizeShiftBuf,
+    buffer: result.value.buffer,
     value: miniStreamSectorSize,
   });
 }

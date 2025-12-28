@@ -1,19 +1,28 @@
 import { toError } from "../utils/error.ts";
 import { err, ok, type Result } from "../utils/result.ts";
-import { CFBF_CLSID_NULL } from "./constants.ts";
 import {
   createInvalidBufferValueError,
   type BufferField,
   type BufferFieldError,
-} from "./fields/buffer.field.ts";
+} from "./buffer-field.type.ts";
+import { CFBF_CLSID_NULL } from "./constants.ts";
 import { createByteOrderField } from "./fields/byte-order.field.ts";
+import { createDIFATStartSectorLocationField } from "./fields/difat-start-sector-location.field.ts";
+import { createDIFATField } from "./fields/difat.field.ts";
+import { createFirstDirectorySectorLocationField } from "./fields/first-directory-sector-location.field.ts";
 import { type IntField, type IntFieldError } from "./fields/int.field.ts";
 import { createMajorVersionField } from "./fields/major-version.field.ts";
+import { createMiniFATStartingSectorLocationField } from "./fields/mini-fat-starting-sector-location.field.ts";
 import { createMiniStreamSectorSizeField } from "./fields/mini-stream-sector-size.field.ts";
+import { createMiniStreamSizeCutoffField } from "./fields/mini-stream-size-cutoff.field.ts";
 import { createMinorVersionField } from "./fields/minor-version.field.ts";
+import { numberOfDIFATSectorsField } from "./fields/number-of-difat-sectors.field.ts";
 import { numberOfDirectorySectorsField } from "./fields/number-of-directory-sectors.field.ts";
+import { createNumberOfFATSectorsField } from "./fields/number-of-fat-sectors.field.ts";
+import { numberOfMiniFATSectorsField } from "./fields/number-of-mini-fat-sectors.field.ts";
 import { createReservedField } from "./fields/reserved.field.ts";
 import { createSectorSizeField } from "./fields/sector-size.file.ts";
+import { createTransactionSignatureNumberField } from "./fields/transaction-signature-number.field.ts";
 
 /**
  * 0x0000 (0)	Header Signature 	0xE11AB1A1E011CFD0
@@ -44,22 +53,23 @@ import { createSectorSizeField } from "./fields/sector-size.file.ts";
  * 0x0050 (80 - 8 = 72)	DIFAT[1] through DIFAT[108]	0xFFFFFFFF (FREESECT) (free FAT sectors)
  */
 export type CompoundFileHeader = {
-  readonly minorVersion: number;
-  readonly majorVersion: number;
-  readonly byteOrder: number;
-  readonly sectorSize: number;
-  readonly miniStreamSectorSize: number;
-  readonly reserved: Buffer;
-  readonly numberOfDirectorySectors: number;
-  readonly numberOfFATSectors: number;
-  readonly firstDirectorySectorLocation: number;
-  readonly transactionSignatureNumber: number;
-  readonly miniStreamSizeCutoff: number;
-  readonly miniFATStartingSectorLocation: number;
-  readonly numberOfMiniFATSectors: number;
-  readonly DIFATStartSectorLocation: number;
-  readonly numberOfDIFATSectors: number;
-  readonly DIFAT: Buffer;
+  readonly fileSize: number;
+  readonly minorVersion: IntField;
+  readonly majorVersion: IntField;
+  readonly byteOrder: IntField;
+  readonly sectorSize: IntField;
+  readonly miniStreamSectorSize: IntField;
+  readonly reserved: BufferField;
+  readonly numberOfDirectorySectors: IntField;
+  readonly numberOfFATSectors: IntField;
+  readonly firstDirectorySectorLocation: IntField;
+  readonly transactionSignatureNumber: IntField;
+  readonly miniStreamSizeCutoff: IntField;
+  readonly miniFATStartingSectorLocation: IntField;
+  readonly numberOfMiniFATSectors: IntField;
+  readonly difatStartSectorLocation: IntField;
+  readonly numberOfDIFATSectors: IntField;
+  readonly difat: BufferField;
 };
 
 export type HeaderError = ReturnType<typeof headerError>;
@@ -68,6 +78,7 @@ export type HeaderValidationError = ReturnType<typeof headerValidationError>;
 export function parseCompoundFileHeader(
   headerBuffer: Buffer,
 ): Result<CompoundFileHeader, HeaderValidationError> {
+  // TODO: Extract in to field creator:
   const headerCLSID = headerBuffer.subarray(0, 16);
   if (!CFBF_CLSID_NULL.equals(headerCLSID)) {
     return err(
@@ -116,79 +127,101 @@ export function parseCompoundFileHeader(
     errors.push(numberOfDirectorySectorsRes.value);
   }
 
-  const numberOfFATSectorsBuf = headerBuffer.subarray(36, 40);
-  const numberOfFATSectors = numberOfFATSectorsBuf.readUInt32LE();
-  const firstDirectorySectorLocationBuf = headerBuffer.subarray(40, 44);
-  const firstDirectorySectorLocation =
-    firstDirectorySectorLocationBuf.readUInt32LE();
-  const transactionSignatureNumberBuf = headerBuffer.subarray(44, 48);
-  const transactionSignatureNumber =
-    transactionSignatureNumberBuf.readUInt32LE();
-  const miniStreamSizeCutoffBuf = headerBuffer.subarray(48, 52);
-  const miniStreamSizeCutoff = miniStreamSizeCutoffBuf.readUInt32LE();
-
-  const miniFATStartingSectorLocationBuf = headerBuffer.subarray(52, 56);
-  const miniFATStartingSectorLocation =
-    miniFATStartingSectorLocationBuf.readUInt32LE();
-  const numberOfMiniFATSectorsBuf = headerBuffer.subarray(56, 60);
-  const numberOfMiniFATSectors = numberOfMiniFATSectorsBuf.readUInt32LE();
-  const DIFATStartSectorLocationBuf = headerBuffer.subarray(60, 64);
-  const DIFATStartSectorLocation = DIFATStartSectorLocationBuf.readUInt32LE();
-  const numberOfDIFATSectorsBuf = headerBuffer.subarray(64, 68);
-  const numberOfDIFATSectors = numberOfDIFATSectorsBuf.readUInt32LE();
-  const DIFATBuf = headerBuffer.subarray(68, 428);
+  const numberOfFATSectorsRes = createNumberOfFATSectorsField(headerBuffer);
+  if (numberOfFATSectorsRes.type === "Err") {
+    errors.push(numberOfFATSectorsRes.value);
+  }
+  const firstDirectorySectorLocationRes =
+    createFirstDirectorySectorLocationField(headerBuffer);
+  if (firstDirectorySectorLocationRes.type === "Err") {
+    errors.push(firstDirectorySectorLocationRes.value);
+  }
+  const transactionSignatureNumberRes =
+    createTransactionSignatureNumberField(headerBuffer);
+  if (transactionSignatureNumberRes.type === "Err") {
+    errors.push(transactionSignatureNumberRes.value);
+  }
+  const miniStreamSizeCutoffRes = createMiniStreamSizeCutoffField(headerBuffer);
+  if (miniStreamSizeCutoffRes.type === "Err") {
+    errors.push(miniStreamSizeCutoffRes.value);
+  }
+  const miniFATStartingSectorLocationRes =
+    createMiniFATStartingSectorLocationField(headerBuffer);
+  if (miniFATStartingSectorLocationRes.type === "Err") {
+    errors.push(miniFATStartingSectorLocationRes.value);
+  }
+  const numberOfMiniFATSectorsRes = numberOfMiniFATSectorsField(headerBuffer);
+  if (numberOfMiniFATSectorsRes.type === "Err") {
+    errors.push(numberOfMiniFATSectorsRes.value);
+  }
+  const difatStartSectorLocationRes =
+    createDIFATStartSectorLocationField(headerBuffer);
+  if (difatStartSectorLocationRes.type === "Err") {
+    errors.push(difatStartSectorLocationRes.value);
+  }
+  const numberOfDIFATSectorsRes = numberOfDIFATSectorsField(headerBuffer);
+  if (numberOfDIFATSectorsRes.type === "Err") {
+    errors.push(numberOfDIFATSectorsRes.value);
+  }
+  const difatRes = createDIFATField(headerBuffer);
+  if (difatRes.type === "Err") {
+    errors.push(difatRes.value);
+  }
 
   if (errors.length > 0) {
     return err(headerValidationError(errors, headerBuffer));
   }
 
+  // console.log({
+  //   fileSize: 1,
+  //   minorVersion: debugResult(minorVersionRes),
+  //   majorVersion: debugResult(majorVersionRes),
+  //   byteOrder: debugResult(byteOrderRes),
+  //   sectorSize: debugResult(sectorSizeRes),
+  //   miniStreamSectorSize: debugResult(miniStreamSectorSizeRes),
+  //   reserved: debugResult(reservedRes),
+  //   numberOfDirectorySectors: debugResult(numberOfDirectorySectorsRes),
+  //   numberOfFATSectors: debugResult(numberOfFATSectorsRes),
+  //   firstDirectorySectorLocation: debugResult(firstDirectorySectorLocationRes),
+  //   transactionSignatureNumber: debugResult(transactionSignatureNumberRes),
+  //   miniStreamSizeCutoff: debugResult(miniStreamSizeCutoffRes),
+  //   miniFATStartingSectorLocation: debugResult(
+  //     miniFATStartingSectorLocationRes,
+  //   ),
+  //   numberOfMiniFATSectors: debugResult(numberOfMiniFATSectorsRes),
+  //   difatStartSectorLocation: debugResult(difatStartSectorLocationRes),
+  //   numberOfDIFATSectors: debugResult(numberOfDIFATSectorsRes),
+  //   difat: debugResult(difatRes),
+  // });
+
   return ok({
-    minorVersion: debugResult(minorVersionRes),
-    majorVersion: debugResult(majorVersionRes),
-    byteOrder: debugResult(byteOrderRes),
-    sectorSize: debugResult(sectorSizeRes),
-    miniStreamSectorSize: debugResult(miniStreamSectorSizeRes),
-    reserved: debugResult(reservedRes),
-    numberOfDirectorySectors: debugResult(numberOfDirectorySectorsRes),
-    numberOfFATSectors: debugField(numberOfFATSectorsBuf, numberOfFATSectors),
-    firstDirectorySectorLocation: debugField(
-      firstDirectorySectorLocationBuf,
-      firstDirectorySectorLocation,
-    ),
-    transactionSignatureNumber: debugField(
-      transactionSignatureNumberBuf,
-      transactionSignatureNumber,
-    ),
-    miniStreamSizeCutoff: debugField(
-      miniStreamSizeCutoffBuf,
-      miniStreamSizeCutoff,
-    ),
-    miniFATStartingSectorLocation: debugField(
-      miniFATStartingSectorLocationBuf,
-      miniFATStartingSectorLocation,
-    ),
-    numberOfMiniFATSectors: debugField(
-      numberOfMiniFATSectorsBuf,
-      numberOfMiniFATSectors,
-    ),
-    DIFATStartSectorLocation: debugField(
-      DIFATStartSectorLocationBuf,
-      DIFATStartSectorLocation,
-    ),
-    numberOfDIFATSectors: debugField(
-      numberOfDIFATSectorsBuf,
-      numberOfDIFATSectors,
-    ),
-    DIFAT: debugField(DIFATBuf),
-  }) as any;
+    fileSize: 1,
+    minorVersion: minorVersionRes.value as IntField,
+    majorVersion: majorVersionRes.value as IntField,
+    byteOrder: byteOrderRes.value as IntField,
+    sectorSize: sectorSizeRes.value as IntField,
+    miniStreamSectorSize: miniStreamSectorSizeRes.value as IntField,
+    reserved: reservedRes.value as BufferField,
+    numberOfDirectorySectors: numberOfDirectorySectorsRes.value as IntField,
+    numberOfFATSectors: numberOfFATSectorsRes.value as IntField,
+    firstDirectorySectorLocation:
+      firstDirectorySectorLocationRes.value as IntField,
+    transactionSignatureNumber: transactionSignatureNumberRes.value as IntField,
+    miniStreamSizeCutoff: miniStreamSizeCutoffRes.value as IntField,
+    miniFATStartingSectorLocation:
+      miniFATStartingSectorLocationRes.value as IntField,
+    numberOfMiniFATSectors: numberOfMiniFATSectorsRes.value as IntField,
+    difatStartSectorLocation: difatStartSectorLocationRes.value as IntField,
+    numberOfDIFATSectors: numberOfDIFATSectorsRes.value as IntField,
+    difat: difatRes.value as BufferField,
+  });
 }
 
 function debugResult(
   result: Result<IntField | BufferField, IntFieldError | BufferFieldError>,
 ) {
   if (result.type === "Err") {
-    const cause = result.value.cause;
-    const actual = "actual" in cause ? cause.actual : cause.error.cause.actual;
+    const actual = result.value.cause.actual;
 
     if (Buffer.isBuffer(actual)) {
       const intValue =
@@ -202,7 +235,6 @@ function debugResult(
       }
       return debugField(actual);
     }
-
     return debugField(Buffer.alloc(2), actual);
   }
 
