@@ -1,12 +1,11 @@
 import { toError } from "../utils/error.ts";
 import { err, ok, unwrapResult, type Result } from "../utils/result.ts";
 import {
-  createInvalidBufferValueError,
   type BufferField,
   type BufferFieldError,
 } from "./buffer-field.type.ts";
-import { CFBF_CLSID_NULL } from "./constants.ts";
 import { createByteOrderField } from "./fields/byte-order.field.ts";
+import { createCLSIDField } from "./fields/clsid.field.ts";
 import { createDIFATStartSectorLocationField } from "./fields/difat-start-sector-location.field.ts";
 import { createDIFATField } from "./fields/difat.field.ts";
 import { createFirstDirectorySectorLocationField } from "./fields/first-directory-sector-location.field.ts";
@@ -78,25 +77,12 @@ export type HeaderValidationError = ReturnType<typeof headerValidationError>;
 export function parseCompoundFileHeader(
   headerBuffer: Buffer,
 ): Result<CompoundFileHeader, HeaderValidationError> {
-  // TODO: Extract in to field creator:
-  const headerCLSID = headerBuffer.subarray(0, 16);
-  if (!CFBF_CLSID_NULL.equals(headerCLSID)) {
-    return err(
-      headerValidationError(
-        [
-          createInvalidBufferValueError(
-            "CLSID",
-            0,
-            headerCLSID,
-            CFBF_CLSID_NULL,
-          ),
-        ],
-        headerBuffer,
-      ),
-    );
-  }
   const errors: Array<IntFieldError | BufferFieldError> = [];
 
+  const headerCLSIDres = createCLSIDField(headerBuffer);
+  if (headerCLSIDres.type === "Err") {
+    errors.push(headerCLSIDres.value);
+  }
   const minorVersionRes = createMinorVersionField(headerBuffer);
   if (minorVersionRes.type === "Err") {
     errors.push(minorVersionRes.value);
@@ -126,7 +112,6 @@ export function parseCompoundFileHeader(
   if (numberOfDirectorySectorsRes.type === "Err") {
     errors.push(numberOfDirectorySectorsRes.value);
   }
-
   const numberOfFATSectorsRes = createNumberOfFATSectorsField(headerBuffer);
   if (numberOfFATSectorsRes.type === "Err") {
     errors.push(numberOfFATSectorsRes.value);
