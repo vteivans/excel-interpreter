@@ -4,12 +4,12 @@ export type Result<T, E extends BaseError> = Ok<T> | Err<E>;
 
 export type Ok<T> = {
   readonly type: "Ok";
-  value: T;
+  readonly value: T;
 };
 
 export type Err<E extends BaseError> = {
   readonly type: "Err";
-  value: E;
+  readonly value: E;
 };
 
 export function err<E extends BaseError>(value: E): Err<E> {
