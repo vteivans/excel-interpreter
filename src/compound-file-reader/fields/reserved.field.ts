@@ -1,6 +1,6 @@
 import { err, ok, type Result } from "../../utils/result.ts";
 import {
-  createInvalidBufferValueError,
+  invalidBufferValueError,
   invalidBufferSizeError,
   type BufferField,
   type BufferFieldError,
@@ -22,7 +22,7 @@ export function createReservedField(
 
   if (reservedBuf.some((byte) => byte !== 0)) {
     return err(
-      createInvalidBufferValueError(
+      invalidBufferValueError(
         fieldName,
         offset,
         reservedBuf,

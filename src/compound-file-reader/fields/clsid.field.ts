@@ -1,6 +1,6 @@
 import { err, ok, type Result } from "../../utils/result.ts";
 import {
-  createInvalidBufferValueError,
+  invalidBufferValueError,
   type BufferField,
   type BufferFieldError,
 } from "../buffer-field.type.ts";
@@ -16,7 +16,7 @@ export function createCLSIDField(
 
   if (!CFBF_CLSID_NULL.equals(clsidBuf)) {
     return err(
-      createInvalidBufferValueError(
+      invalidBufferValueError(
         fieldName,
         offset,
         clsidBuf,

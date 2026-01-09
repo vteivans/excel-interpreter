@@ -3,10 +3,10 @@ export type BufferField = {
 };
 
 export type BufferFieldError = ReturnType<
-  typeof createInvalidBufferValueError | typeof invalidBufferSizeError
+  typeof invalidBufferValueError | typeof invalidBufferSizeError
 >;
 
-export function createInvalidBufferValueError(
+export function invalidBufferValueError(
   field: string,
   offset: number,
   actual: Buffer,
@@ -23,7 +23,7 @@ export function createInvalidBufferValueError(
       expected,
       error,
     },
-  };
+  } as const;
 }
 
 export function invalidBufferSizeError(
@@ -41,5 +41,5 @@ export function invalidBufferSizeError(
       actual,
       expected,
     },
-  };
+  } as const;
 }

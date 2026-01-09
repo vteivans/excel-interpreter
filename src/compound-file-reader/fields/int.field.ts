@@ -55,7 +55,7 @@ export function intFieldNotANumberError(
       actual,
       error,
     },
-  };
+  } as const;
 }
 
 export function intFieldRangeError(
@@ -84,5 +84,5 @@ export function intFieldRangeError(
       expected,
       actual,
     },
-  };
+  } as const;
 }

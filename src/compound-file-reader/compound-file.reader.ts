@@ -1,14 +1,14 @@
 import { once } from "node:events";
 import { open, type FileHandle } from "node:fs/promises";
-import { CFBF_SIGNATURE, CFBF_HEADER_SIZE } from "./constants.ts";
-import { validateSignature } from "./signature.validator.ts";
 import { readBytesFromStream } from "../utils/stream.ts";
+import { CFBF_HEADER_SIZE, CFBF_SIGNATURE } from "./constants.ts";
+import { validateSignature } from "./signature.validator.ts";
 
 export class CompoundFileReader {
   protected readonly file: FileHandle;
 
   /**
-   * @param file
+   * @param file - File handle to the compound file
    */
   constructor(file: FileHandle) {
     this.file = file;
@@ -30,6 +30,8 @@ export class CompoundFileReader {
   public async getFileStream(name: string): Promise<void> {
     const stream = this.file.createReadStream({
       highWaterMark: 8,
+      // Max size V3
+      end: CFBF_HEADER_SIZE,
     });
     /*
     1. Read header
@@ -50,13 +52,17 @@ export class CompoundFileReader {
     console.log(stream);
 
     await once(stream, "readable");
-    const headerRes = await readBytesFromStream(stream, CFBF_HEADER_SIZE - 8); // We already read the signature
+    const headerRes = await readBytesFromStream(
+      stream,
+      // We already read the signature
+      CFBF_HEADER_SIZE - CFBF_SIGNATURE.length,
+    );
 
     if (headerRes.type === "Err") {
       throw new Error(headerRes.value.message, { cause: headerRes.value });
     }
 
-    console.log(headerRes.value.toString('hex'));
+    console.log(headerRes.value.toString("hex"));
 
     // const streamLeft = Readable.from(result.value);
 

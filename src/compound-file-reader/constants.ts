@@ -6,6 +6,7 @@ export const CFBF_CLSID_NULL = Buffer.from([
   0x00, 0x00, 0x00,
 ]);
 export const CFBF_HEADER_SIZE = 512;
+export const CFBF_HEADER_SIZE_V4 = 4096;
 export const CFBF_BYTE_ORDER_LE = 0xfffe;
 export const CFBF_MINI_STREAM_SECTOR_SIZE = 64;
 export const CFBF_MINI_STREAM_CUTOFF_SIZE = 4096;
@@ -18,4 +19,3 @@ export const CFBF_DIFSECT = Buffer.from([0xff, 0xff, 0xff, 0xfc]);
 export const CFBF_FATSECT = Buffer.from([0xff, 0xff, 0xff, 0xfd]);
 export const CFBF_ENDOFCHAIN = Buffer.from([0xff, 0xff, 0xff, 0xfe]);
 export const CFBF_FREESECT = Buffer.from([0xff, 0xff, 0xff, 0xff]);
-export const CFBF_MAX_HEADER_SIZE = 512; // TODO: Adjust for V4

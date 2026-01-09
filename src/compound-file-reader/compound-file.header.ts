@@ -1,9 +1,11 @@
 import { toError } from "../utils/error.ts";
 import { err, ok, unwrapResult, type Result } from "../utils/result.ts";
 import {
+  invalidBufferSizeError,
   type BufferField,
   type BufferFieldError,
 } from "./buffer-field.type.ts";
+import { CFBF_HEADER_SIZE, CFBF_SIGNATURE } from "./constants.ts";
 import { createByteOrderField } from "./fields/byte-order.field.ts";
 import { createCLSIDField } from "./fields/clsid.field.ts";
 import { createDIFATStartSectorLocationField } from "./fields/difat-start-sector-location.field.ts";
@@ -52,7 +54,6 @@ import { createTransactionSignatureNumberField } from "./fields/transaction-sign
  * 0x0050 (80 - 8 = 72)	DIFAT[1] through DIFAT[108]	0xFFFFFFFF (FREESECT) (free FAT sectors)
  */
 export type CompoundFileHeader = {
-  readonly fileSize: number;
   readonly minorVersion: IntField;
   readonly majorVersion: IntField;
   readonly byteOrder: IntField;
@@ -76,8 +77,19 @@ export type HeaderValidationError = ReturnType<typeof headerValidationError>;
 
 export function parseCompoundFileHeader(
   headerBuffer: Buffer,
+  debug: boolean = false,
 ): Result<CompoundFileHeader, HeaderValidationError> {
   const errors: Array<IntFieldError | BufferFieldError> = [];
+
+  // Signature is validated before this function
+  if (headerBuffer.length < CFBF_HEADER_SIZE - CFBF_SIGNATURE.length) {
+    return err(
+      headerValidationError(
+        [invalidBufferSizeError("", 0, headerBuffer, CFBF_HEADER_SIZE - CFBF_SIGNATURE.length)],
+        headerBuffer,
+      ),
+    );
+  }
 
   const headerCLSIDres = createCLSIDField(headerBuffer);
   if (headerCLSIDres.type === "Err") {
@@ -157,36 +169,32 @@ export function parseCompoundFileHeader(
     return err(headerValidationError(errors, headerBuffer));
   }
 
-  if ((majorVersionRes.value as IntField).value !== 3) {
-    throw new Error("Unsupported major version", {
-      cause: { majorVersion: majorVersionRes.value, expected: 3 },
+  if (debug) {
+    console.log({
+      minorVersion: debugResult(minorVersionRes),
+      majorVersion: debugResult(majorVersionRes),
+      byteOrder: debugResult(byteOrderRes),
+      sectorSize: debugResult(sectorSizeRes),
+      miniStreamSectorSize: debugResult(miniStreamSectorSizeRes),
+      reserved: debugResult(reservedRes),
+      numberOfDirectorySectors: debugResult(numberOfDirectorySectorsRes),
+      numberOfFATSectors: debugResult(numberOfFATSectorsRes),
+      firstDirectorySectorLocation: debugResult(
+        firstDirectorySectorLocationRes,
+      ),
+      transactionSignatureNumber: debugResult(transactionSignatureNumberRes),
+      miniStreamSizeCutoff: debugResult(miniStreamSizeCutoffRes),
+      miniFATStartingSectorLocation: debugResult(
+        miniFATStartingSectorLocationRes,
+      ),
+      numberOfMiniFATSectors: debugResult(numberOfMiniFATSectorsRes),
+      difatStartSectorLocation: debugResult(difatStartSectorLocationRes),
+      numberOfDIFATSectors: debugResult(numberOfDIFATSectorsRes),
+      difat: debugResult(difatRes),
     });
   }
 
-  // console.log({
-  //   fileSize: 1,
-  //   minorVersion: debugResult(minorVersionRes),
-  //   majorVersion: debugResult(majorVersionRes),
-  //   byteOrder: debugResult(byteOrderRes),
-  //   sectorSize: debugResult(sectorSizeRes),
-  //   miniStreamSectorSize: debugResult(miniStreamSectorSizeRes),
-  //   reserved: debugResult(reservedRes),
-  //   numberOfDirectorySectors: debugResult(numberOfDirectorySectorsRes),
-  //   numberOfFATSectors: debugResult(numberOfFATSectorsRes),
-  //   firstDirectorySectorLocation: debugResult(firstDirectorySectorLocationRes),
-  //   transactionSignatureNumber: debugResult(transactionSignatureNumberRes),
-  //   miniStreamSizeCutoff: debugResult(miniStreamSizeCutoffRes),
-  //   miniFATStartingSectorLocation: debugResult(
-  //     miniFATStartingSectorLocationRes,
-  //   ),
-  //   numberOfMiniFATSectors: debugResult(numberOfMiniFATSectorsRes),
-  //   difatStartSectorLocation: debugResult(difatStartSectorLocationRes),
-  //   numberOfDIFATSectors: debugResult(numberOfDIFATSectorsRes),
-  //   difat: debugResult(difatRes),
-  // });
-
   return ok({
-    fileSize: 1,
     minorVersion: unwrapResult(minorVersionRes),
     majorVersion: unwrapResult(majorVersionRes),
     byteOrder: unwrapResult(byteOrderRes),
