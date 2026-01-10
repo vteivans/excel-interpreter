@@ -276,7 +276,7 @@ function headerValidationError(
       errors,
       input: header,
     },
-  };
+  } as const;
 }
 
 function headerError(cause: unknown, message = "Invalid Header") {
@@ -284,5 +284,5 @@ function headerError(cause: unknown, message = "Invalid Header") {
     name: "HeaderError",
     message,
     cause: toError(cause),
-  };
+  } as const;
 }

@@ -1,8 +1,15 @@
 import assert from "node:assert";
-import { describe, test } from "node:test";
+import { describe, it, test } from "node:test";
 import { unwrapResult } from "../utils/result.ts";
 import { parseCompoundFileHeader } from "./compound-file.header.ts";
-import { CFBF_HEADER_SIZE, CFBF_SIGNATURE } from "./constants.ts";
+import {
+  CFBF_BYTE_ORDER_LE,
+  CFBF_CLSID_NULL,
+  CFBF_HEADER_SIZE,
+  CFBF_MINI_STREAM_CUTOFF_SIZE,
+  CFBF_MINI_STREAM_SECTOR_SIZE,
+  CFBF_SIGNATURE,
+} from "./constants.ts";
 
 const PLAIN_CFB_PATH = "fixtures/plain-text.cfb";
 // 32 bits wide
@@ -95,5 +102,192 @@ describe("CompoundFileHeader", () => {
       cause.cause.expected,
       CFBF_HEADER_SIZE - CFBF_SIGNATURE.length,
     );
+  });
+
+  describe("Test bad header fields", () => {
+    const buff = Buffer.alloc(4);
+    buff.writeUint32LE(1024);
+
+    for (const expectError of [
+      {
+        buffer: Buffer.concat([
+          CFBF_CLSID_NULL.subarray(0, CFBF_CLSID_NULL.length - 1),
+          Buffer.from([0xff]),
+        ]),
+        error: {
+          name: "BufferFieldError",
+          message: "Invalid CLSID:",
+          cause: {
+            field: "CLSID",
+            offset: 0,
+            actual: Buffer.concat([
+              CFBF_CLSID_NULL.subarray(0, CFBF_CLSID_NULL.length - 1),
+              Buffer.from([0xff]),
+            ]),
+            expected: CFBF_CLSID_NULL,
+          },
+        },
+      },
+      {
+        buffer: Buffer.from([0x63, 0x00]),
+        error: {
+          name: "IntFieldError",
+          message: "Invalid minorVersion:",
+          cause: {
+            field: "minorVersion",
+            offset: 16,
+            actual: 99,
+            expected: [1, null, 62],
+          },
+        },
+      },
+      {
+        buffer: Buffer.from([0x09, 0x00]),
+        error: {
+          name: "IntFieldError",
+          message: "Invalid majorVersion:",
+          cause: {
+            field: "majorVersion",
+            offset: 18,
+            actual: 9,
+            expected: [3, 4],
+          },
+        },
+      },
+      {
+        buffer: Buffer.from([0xef, 0xff]),
+        error: {
+          name: "IntFieldError",
+          message: "Invalid byteOrder:",
+          cause: {
+            field: "byteOrder",
+            offset: 20,
+            actual: 0xffef,
+            expected: CFBF_BYTE_ORDER_LE,
+          },
+        },
+      },
+      {
+        buffer: Buffer.from([0x08, 0x00]),
+        error: {
+          name: "IntFieldError",
+          message: "Invalid sectorSize:",
+          cause: {
+            field: "sectorSize",
+            offset: 22,
+            actual: 256,
+            expected: [512, 1024],
+          },
+        },
+      },
+      {
+        buffer: Buffer.from([0x05, 0x00]),
+        error: {
+          name: "IntFieldError",
+          message: "Invalid miniStreamSectorSize:",
+          cause: {
+            field: "miniStreamSectorSize",
+            offset: 24,
+            actual: 32,
+            expected: CFBF_MINI_STREAM_SECTOR_SIZE,
+          },
+        },
+      },
+      {
+        buffer: Buffer.from([0x00, 0x00, 0x00, 0x00, 0x00, 0xff]),
+        error: {
+          name: "BufferFieldError",
+          message: "Invalid resesrved:",
+          cause: {
+            field: "resesrved",
+            offset: 26,
+            actual: Buffer.from([0x00, 0x00, 0x00, 0x00, 0x00, 0xff]),
+            expected: Buffer.alloc(6),
+          },
+        },
+      },
+      {
+        buffer: Buffer.from([0x00, 0x04, 0x00, 0x00]),
+        error: {
+          name: "IntFieldError",
+          message: "Invalid miniStreamSizeCutoff:",
+          cause: {
+            field: "miniStreamSizeCutoff",
+            offset: 48,
+            actual: 1024,
+            expected: CFBF_MINI_STREAM_CUTOFF_SIZE,
+          },
+        },
+      },
+    ]) {
+      it(`Should return error, when bad ${expectError.error.cause.field} is provided`, () => {
+        const actualBuf = expectError.buffer;
+        const buffer = Buffer.concat([
+          HEADER_BUFFER_FIXTURE.subarray(0, expectError.error.cause.offset),
+          actualBuf,
+          HEADER_BUFFER_FIXTURE.subarray(
+            expectError.error.cause.offset + actualBuf.length,
+          ),
+        ]);
+
+        const headerRes = parseCompoundFileHeader(buffer);
+        assert(
+          headerRes.type === "Err",
+          parseCompoundFileHeader.name + " response is not an error",
+        );
+        assert.equal(
+          headerRes.value.name,
+          "HeaderValidationError",
+          "Unexpected Header error name",
+        );
+        assert.equal(
+          headerRes.value.message,
+          "Invalid CFBF Header",
+          "Unexpected Header error message",
+        );
+
+        const errors = headerRes.value.cause.errors;
+        assert(Array.isArray(errors), "cause.errors is not an array");
+
+        const caseError = errors[0];
+        assert(caseError, "cause.errors is empty");
+
+        assert.equal(caseError.name, expectError.error.name);
+        assert(caseError.message.startsWith(expectError.error.message));
+        assert.equal(caseError.cause.field, expectError.error.cause.field);
+        assert.equal(caseError.cause.offset, expectError.error.cause.offset);
+        if (Buffer.isBuffer(expectError.error.cause.actual)) {
+          assert(Buffer.isBuffer(caseError.cause.actual));
+          assert(
+            expectError.error.cause.actual.equals(caseError.cause.actual),
+            `${caseError.cause.actual.toString("hex")} !== ${expectError.error.cause.actual.toString("hex")}`,
+          );
+        } else {
+          assert.equal(caseError.cause.actual, expectError.error.cause.actual);
+        }
+
+        if ("expected" in expectError.error.cause) {
+          assert("expected" in caseError.cause);
+
+          if (Buffer.isBuffer(expectError.error.cause.expected)) {
+            assert(Buffer.isBuffer(caseError.cause.expected));
+            assert(
+              expectError.error.cause.expected.equals(caseError.cause.expected),
+            );
+          } else if (Array.isArray(expectError.error.cause.expected)) {
+            assert(Array.isArray(caseError.cause.expected));
+            assert.deepEqual(
+              caseError.cause.expected,
+              expectError.error.cause.expected,
+            );
+          } else {
+            assert.equal(
+              caseError.cause.expected,
+              expectError.error.cause.expected,
+            );
+          }
+        }
+      });
+    }
   });
 });
