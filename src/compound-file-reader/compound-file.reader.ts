@@ -1,8 +1,10 @@
 import { once } from "node:events";
 import { open, type FileHandle } from "node:fs/promises";
+import { err, type Result } from "../utils/result.ts";
 import { readBytesFromStream } from "../utils/stream.ts";
+import { parseCompoundFileHeader } from "./header/compound-file.header.ts";
 import { CFBF_HEADER_SIZE, CFBF_SIGNATURE } from "./constants.ts";
-import { validateSignature } from "./signature.validator.ts";
+import { validateSignature } from "./header/signature.validator.ts";
 
 export class CompoundFileReader {
   protected readonly file: FileHandle;
@@ -27,7 +29,9 @@ export class CompoundFileReader {
     return new CompoundFileReader(fd);
   }
 
-  public async getFileStream(name: string): Promise<void> {
+  public async getFileStream(
+    name: string,
+  ): Promise<Result<unknown, ReturnType<typeof cfbError>>> {
     const stream = this.file.createReadStream({
       highWaterMark: 8,
       // Max size V3
@@ -43,8 +47,7 @@ export class CompoundFileReader {
     const result = await validateSignature(stream, CFBF_SIGNATURE);
 
     if (result.type === "Err") {
-      // TODO: Create a dedicated public Error
-      throw new Error(result.value.message, { cause: result.value });
+      return err(cfbError("Invalid CFBF Signature", result.value));
     }
 
     // this.stream.resume();
@@ -59,13 +62,58 @@ export class CompoundFileReader {
     );
 
     if (headerRes.type === "Err") {
-      throw new Error(headerRes.value.message, { cause: headerRes.value });
+      return err(
+        cfbError("Failed to read CFBF Header in to a buffer", headerRes.value),
+      );
     }
 
-    console.log(headerRes.value.toString("hex"));
+    const cfbHeaderRes = parseCompoundFileHeader(headerRes.value);
+    console.dir(
+      {
+        cfbHeaderRes: Object.fromEntries(
+          Object.entries(cfbHeaderRes.value).map(([key, value]) => [
+            key,
+            value.value,
+          ]),
+        ),
+      },
+      { depth: 5 },
+    );
+
+    if (cfbHeaderRes.type === "Err") {
+      return err(cfbError("Failed to parse CFBF Header", cfbHeaderRes.value));
+    }
+
+    const cfbHeader = cfbHeaderRes.value;
+
+    if (cfbHeader.numberOfFATSectors.value < 1) {
+      // If we have no files, return empty stream
+      return err(cfbError("No files in the CFBF container", null));
+    }
+
+    throw new Error('not implemented');
+
+    const stat = await this.file.stat();
+    const stream2 = this.file.createReadStream({
+      highWaterMark: cfbHeader.sectorSize.value,
+      // Max size V3
+      end: stat.size,
+    });
+
+    if (cfbHeader.numberOfMiniFATSectors.value > 0) {
+
+    }
 
     // const streamLeft = Readable.from(result.value);
 
     // console.log("chunk left", streamLeft);
   }
+}
+
+export function cfbError(message: string, cause: unknown) {
+  return {
+    name: "CFBError",
+    message,
+    cause,
+  } as const;
 }

@@ -1,11 +1,11 @@
-import { toError } from "../utils/error.ts";
-import { err, ok, unwrapResult, type Result } from "../utils/result.ts";
+import { toError } from "../../utils/error.ts";
+import { err, ok, unwrapResult, type Result } from "../../utils/result.ts";
 import {
   invalidBufferSizeError,
   type BufferField,
   type BufferFieldError,
-} from "./buffer-field.type.ts";
-import { CFBF_HEADER_SIZE, CFBF_SIGNATURE } from "./constants.ts";
+} from "./fields/buffer-field.type.ts";
+import { CFBF_HEADER_SIZE, CFBF_SIGNATURE } from "../constants.ts";
 import { createByteOrderField } from "./fields/byte-order.field.ts";
 import { createCLSIDField } from "./fields/clsid.field.ts";
 import { createDIFATStartSectorLocationField } from "./fields/difat-start-sector-location.field.ts";
@@ -64,6 +64,11 @@ export type CompoundFileHeader = {
   readonly numberOfFATSectors: IntField;
   readonly firstDirectorySectorLocation: IntField;
   readonly transactionSignatureNumber: IntField;
+  // Stream objects that have a user-defined data
+  // length less than a cutoff (4,096 bytes) are
+  // allocated with the mini FAT from the mini stream.
+  // Larger stream objects are allocated with the FAT
+  // from unallocated free sectors in the file.
   readonly miniStreamSizeCutoff: IntField;
   readonly miniFATStartingSectorLocation: IntField;
   readonly numberOfMiniFATSectors: IntField;

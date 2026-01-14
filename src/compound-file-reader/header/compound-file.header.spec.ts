@@ -1,6 +1,6 @@
 import assert from "node:assert";
 import { describe, it, test } from "node:test";
-import { unwrapResult } from "../utils/result.ts";
+import { unwrapResult } from "../../utils/result.ts";
 import { parseCompoundFileHeader } from "./compound-file.header.ts";
 import {
   CFBF_BYTE_ORDER_LE,
@@ -9,7 +9,7 @@ import {
   CFBF_MINI_STREAM_CUTOFF_SIZE,
   CFBF_MINI_STREAM_SECTOR_SIZE,
   CFBF_SIGNATURE,
-} from "./constants.ts";
+} from "../constants.ts";
 
 const PLAIN_CFB_PATH = "fixtures/plain-text.cfb";
 // 32 bits wide

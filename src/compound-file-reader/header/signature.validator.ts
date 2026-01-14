@@ -1,7 +1,7 @@
 import { Buffer } from "node:buffer";
 import { type Readable } from "node:stream";
-import { err, ok, type Result } from "../utils/result.ts";
-import { readBytesFromStream, type StreamError } from "../utils/stream.ts";
+import { err, ok, type Result } from "../../utils/result.ts";
+import { readBytesFromStream, type StreamError } from "../../utils/stream.ts";
 
 export type ValidationError = ReturnType<typeof validationError>;
 

@@ -32,3 +32,12 @@ export function unwrapResult<T, E extends BaseError>(result: Result<T, E>): T {
   }
   return result.value;
 }
+
+export function unwrapError<T, E extends BaseError>(result: Result<T, E>): E {
+  if (result.type === "Ok") {
+    throw new Error(`Unexpected Ok result`, {
+      cause: result.value,
+    });
+  }
+  return result.value;
+}

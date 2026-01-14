@@ -29,16 +29,22 @@ const RECORD_TYPES: Record<number, string> = {
 /**
  * Main Class to handle the Compound File Binary Format
  */
-class XLSParser {
+export class XLSParser {
     private buffer: Buffer;
     private sectorSize: number = 512; // Default for v3, 4096 for v4
     private fat: number[] = [];
     private directoryEntries: DirectoryEntry[] = [];
 
-    constructor(filePath: string) {
-        this.buffer = fs.readFileSync(filePath);
+    constructor(buffer: Buffer) {
+        this.buffer = buffer;
         this.parseCFBF();
     }
+
+  static fromFilePath(filePath: string) {
+
+    const buffer = fs.readFileSync(filePath);
+    return new XLSParser(buffer);
+  }
 
     /**
      * Step 1: Parse the CFBF Header and FAT to understand the file structure.
@@ -58,6 +64,12 @@ class XLSParser {
         // 3. Read FAT (File Allocation Table) parameters
         const numFatSectors = this.buffer.readInt32LE(44);
         const firstDirSectorLoc = this.buffer.readInt32LE(48);
+
+      const header = this.buffer.subarray(0, 512);
+      const headerStr = header.toString('hex');
+      for (let i = 0; i < headerStr.length; i += 8) {
+        console.log(headerStr.slice(i, i + 8));
+      }
 
         // 4. Build the FAT Chain
         // The header contains the first 109 FAT sector locations.
@@ -82,10 +94,21 @@ class XLSParser {
         const sectorsPerFat = this.sectorSize / 4; // 4 bytes per integer address
 
         for (const loc of fatSectorLocs) {
-            const offset = (loc + 1) * this.sectorSize; // +1 because Header is sector -1
-            for (let i = 0; i < sectorsPerFat; i++) {
-                this.fat.push(this.buffer.readInt32LE(offset + (i * 4)));
-            }
+          const offset = (loc + 1) * this.sectorSize; // +1 because Header is sector -1
+          console.log({
+            sectorsPerFat,
+            sectorSize: this.sectorSize,
+            offset,
+            loc,
+            fatSectorLocs
+          })
+          for (let i = 0; i < sectorsPerFat; i++) {
+            const locationInt = this.buffer.readInt32LE(offset + (i * 4));
+            this.fat.push(locationInt);
+            console.log({ locationInt });
+          }
+
+          console.log(this.fat);
         }
     }
 
@@ -219,7 +242,7 @@ if (!filePath) {
     console.log("Please provide a file path: ts-node xls_parser.ts my_file.xls");
 } else {
     try {
-        const parser = new XLSParser(filePath);
+        const parser = XLSParser.fromFilePath(filePath);
         parser.parseWorkbook();
     } catch (e) {
         console.error("Error:", e);

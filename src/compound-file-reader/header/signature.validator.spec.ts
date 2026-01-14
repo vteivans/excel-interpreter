@@ -4,7 +4,7 @@ import { open } from "node:fs/promises";
 import { Readable } from "node:stream";
 import { describe, test } from "node:test";
 import { inspect } from "util";
-import { CFBF_SIGNATURE } from "./constants.ts";
+import { CFBF_SIGNATURE } from "../constants.ts";
 import { validateSignature } from "./signature.validator.ts";
 
 const PLAIN_CFB_PATH = "fixtures/plain-text.cfb";
