@@ -1,4 +1,4 @@
-import { err, ok, type Result } from "../../utils/result.ts";
+import { err, ok, type Result } from "../../../utils/result.ts";
 import type { IHeaderField } from "../header-field.abstract.ts";
 import {
   createIntField,
@@ -33,6 +33,14 @@ export class MinorVersionField implements IHeaderField<number> {
   }
 }
 
+/**
+ * Minor Version (2 bytes): Version number for nonbreaking changes. This field
+ * SHOULD be set to 0x003E if the major version field is either 0x0003 or 0x0004.
+ *
+ * | Value  | Meaning                                            |
+ * | ------ | -------------------------------------------------- |
+ * | 0x003E | If major version field is either 0x0003 or 0x0004. |
+ */
 export function createMinorVersionField(
   headerBuffer: Buffer,
   offset = 16,

@@ -1,5 +1,5 @@
-import { err, type Result } from "../../utils/result.ts";
-import { CFBF_BYTE_ORDER_LE } from "../constants.ts";
+import { err, type Result } from "../../../utils/result.ts";
+import { CFBF_BYTE_ORDER_LE } from "../../constants.ts";
 import {
   intFieldRangeError,
   createIntField,
@@ -7,6 +7,10 @@ import {
   type IntFieldError,
 } from "./int.field.ts";
 
+/**
+ * Byte Order (2 bytes): This field MUST be set to 0xFFFE. This field is a byte
+ * order mark for all integer fields, specifying little-endian byte order.
+ */
 export function createByteOrderField(
   headerBuffer: Buffer,
   offset = 20,

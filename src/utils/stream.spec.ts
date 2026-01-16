@@ -6,6 +6,7 @@ import { describe, it } from "node:test";
 import { setTimeout } from "node:timers/promises";
 import { promisify } from "node:util";
 import { readBytesFromStream } from "./stream.ts";
+import { unwrapError } from "./result.ts";
 
 describe("readBytesFromStream", () => {
   it("Should read n bytes off stream", async () => {
@@ -193,4 +194,44 @@ describe("readBytesFromStream", () => {
     assert.strictEqual(res.type, "Err");
     assert.strictEqual(res.value.cause.name, "AbortError");
   });
+
+
+  it("Should return error when reading from an already-ended stream", async () => {
+    const stream = Readable.from([Buffer.from("abcdefghijk")], {
+      highWaterMark: 6,
+    });
+    const timeoutMs = 1000;
+
+    // First read: consume all data from the stream
+    const res1 = await Promise.race([
+      readBytesFromStream(stream, 12),
+      setTimeout(timeoutMs).then(() => {
+        throw new Error(
+          `Read Bytes timeout (${timeoutMs}ms). Likely infinite loop.`,
+        );
+      }),
+    ]);
+
+    assert.equal(res1.type, "Ok");
+    assert.equal(res1.value.toString(), "abcdefghijk");
+
+    // Verify the stream has ended
+    assert.equal(stream.readableEnded, true);
+
+    // Second read: attempt to read from already-ended stream
+    const res2 = await Promise.race([
+      readBytesFromStream(stream, 5),
+      setTimeout(timeoutMs).then(() => {
+        throw new Error(
+          `Read Bytes timeout (${timeoutMs}ms). Likely infinite loop.`,
+        );
+      }),
+    ]);
+
+    const err = unwrapError(res2);
+
+    assert.equal(err.name, "StreamError");
+    assert.equal(err.message, "Stream Destroyed");
+  });
+
 });

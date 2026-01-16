@@ -1,5 +1,5 @@
-import { err, ok, type Result } from "../../utils/result.ts";
-import type { BufferField } from "../buffer-field.type.ts";
+import { err, ok, type Result } from "../../../utils/result.ts";
+import type { BufferField } from "./buffer-field.type.ts";
 
 export type IntField = BufferField & {
   value: number;

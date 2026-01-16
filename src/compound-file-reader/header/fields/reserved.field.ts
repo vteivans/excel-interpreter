@@ -1,11 +1,14 @@
-import { err, ok, type Result } from "../../utils/result.ts";
+import { err, ok, type Result } from "../../../utils/result.ts";
 import {
   invalidBufferValueError,
   invalidBufferSizeError,
   type BufferField,
   type BufferFieldError,
-} from "../buffer-field.type.ts";
+} from "./buffer-field.type.ts";
 
+/**
+ * Reserved (6 bytes): This field MUST be set to all zeroes.
+ */
 export function createReservedField(
   headerBuffer: Buffer,
   offset = 26,

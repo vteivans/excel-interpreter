@@ -1,5 +1,5 @@
-import { err, ok, type Result } from "../../utils/result.ts";
-import { CFBF_MINI_STREAM_SECTOR_SIZE } from "../constants.ts";
+import { err, ok, type Result } from "../../../utils/result.ts";
+import { CFBF_MINI_STREAM_SECTOR_SIZE } from "../../constants.ts";
 import {
   intFieldRangeError as createFieldRangeError,
   createIntField,
@@ -7,6 +7,11 @@ import {
   type IntFieldError,
 } from "./int.field.ts";
 
+/**
+ * Mini Sector Shift (2 bytes): This field MUST be set to 0x0006. This field
+ * specifies the sector size of the Mini Stream as a power of 2. The sector
+ * size of the Mini Stream MUST be 64 bytes.
+ */
 export function createMiniStreamSectorSizeField(
   headerBuffer: Buffer,
   offset = 24,

@@ -7,14 +7,25 @@ import {
 import { CFBF_FREESECT } from "../../constants.ts";
 
 /**
- * Even the FAT array itself is represented as a sector chain. The sector chain holds
- * both internal and user-defined data streams. Because the FAT array is stored in
- * a sector chain, the double-indirect file allocation table (DIFAT) array is used to
- * find the FAT sector locations. Each DIFAT array entry contains a 32-bit sector number.
- *	 DIFAT[0] contains FAT sector #0's location.
- *	 DIFAT[1] contains FAT sector #1's location.
- *	 ...
- *	 DIFAT[N] contains FAT sector #N's location.
+ * DIFAT (436 bytes): This array of 32-bit integer fields contains the
+ * first 109 FAT sector locations of the compound file.
+ * - For version 4 compound files, the header size (512 bytes) is less
+ *   than the sector size (4,096 bytes), so the remaining part of the
+ *   header (3,584 bytes) MUST be filled with all zeroes.
+ *
+ * Even the FAT array itself is represented as a sector chain. The sector
+ * chain holds both internal and user-defined data streams. Because the
+ * FAT array is stored in a sector chain, the double-indirect file
+ * allocation table (DIFAT) array is used to find the FAT sector locations.
+ * Each DIFAT array entry contains a 32-bit sector number.
+ *
+ * | 0 1 2 3 4 5 6 7 8 9 10 1 2 3 4 5 6 7 8 9 20 1 2 3 4 5 6 7 8 9 30 1 |
+ * | ------------------------------------------------------------------ |
+ * | DIFAT[0]                                                           |
+ * | DIFAT[1]                                                           |
+ * | ... DIFAT[N] (variable)                                            |
+ * | DIFAT[107]                                                         |
+ * | DIFAT[108]                                                         |
  */
 export function createDIFATField(
   headerBuffer: Buffer,

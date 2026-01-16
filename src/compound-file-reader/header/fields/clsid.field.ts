@@ -1,11 +1,15 @@
-import { err, ok, type Result } from "../../utils/result.ts";
+import { err, ok, type Result } from "../../../utils/result.ts";
 import {
   invalidBufferValueError,
   type BufferField,
   type BufferFieldError,
-} from "../buffer-field.type.ts";
-import { CFBF_CLSID_NULL } from "../constants.ts";
+} from "./buffer-field.type.ts";
+import { CFBF_CLSID_NULL } from "../../constants.ts";
 
+/**
+ * Header CLSID (16 bytes): Reserved and unused class ID
+ * that MUST be set to all zeroes (CLSID_NULL).
+ */
 export function createCLSIDField(
   headerBuffer: Buffer,
   offset = 0,
