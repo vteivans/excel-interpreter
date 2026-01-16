@@ -1,9 +1,12 @@
 import { Buffer } from "node:buffer";
 import { once } from "node:events";
 import type { Readable } from "node:stream";
+import { promisify } from "node:util";
 import { toError } from "./error.ts";
 import type { Result } from "./result.ts";
 import { err, ok } from "./result.ts";
+
+const setImmediateAsync = promisify(setImmediate);
 
 export type StreamError = ReturnType<typeof streamError>;
 
@@ -81,6 +84,17 @@ export async function readBytesFromStream(
 
   // Clean up any waiting listeners
   ac.abort();
+
+  // Give the event loop a chance to emit the 'end' event if the stream is exhausted
+  // This ensures streams that have been fully consumed are properly marked as ended
+  if (!stream.readableEnded && !stream.destroyed) {
+    await setImmediateAsync();
+  }
+
+  // Destroy ended streams to ensure subsequent reads get clear errors instead of empty buffers
+  if (stream.readableEnded && !stream.destroyed) {
+    stream.destroy();
+  }
 
   if (bytesCopied < n) {
     return ok(Buffer.from(resultBuffer.subarray(0, bytesCopied)));

@@ -202,9 +202,9 @@ describe("readBytesFromStream", () => {
     });
     const timeoutMs = 1000;
 
-    // First read: consume all data from the stream
+    // First read: consume exactly all data from the stream (11 bytes)
     const res1 = await Promise.race([
-      readBytesFromStream(stream, 12),
+      readBytesFromStream(stream, 11),
       setTimeout(timeoutMs).then(() => {
         throw new Error(
           `Read Bytes timeout (${timeoutMs}ms). Likely infinite loop.`,
@@ -215,10 +215,10 @@ describe("readBytesFromStream", () => {
     assert.equal(res1.type, "Ok");
     assert.equal(res1.value.toString(), "abcdefghijk");
 
-    // Verify the stream has ended
-    assert.equal(stream.readableEnded, true);
+    // Verify the stream has been destroyed (to prevent ambiguous state)
+    assert.equal(stream.destroyed, true);
 
-    // Second read: attempt to read from already-ended stream
+    // Second read: attempt to read from already-destroyed stream
     const res2 = await Promise.race([
       readBytesFromStream(stream, 5),
       setTimeout(timeoutMs).then(() => {
