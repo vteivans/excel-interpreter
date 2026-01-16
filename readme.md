@@ -3,7 +3,7 @@
 ## Necessary File Format documentation
 
 1. Official Microsoft Specifications (The "Source of Truth")
-These are the definitive technical documents. They are extremely detailed but can be dry.
+   These are the definitive technical documents. They are extremely detailed but can be dry.
 
 [MS-CFB]: Compound File Binary Format
 
@@ -22,11 +22,11 @@ Link: [MS-XLS on Microsoft Learn](https://learn.microsoft.com/en-us/openspecs/of
 Key Section: Section 2 lists every Record ID (like BOF, SST, RK) and its binary layout.
 
 2. OpenOffice Documentation (The "Readable" Version)
-Before Microsoft published their specs, the OpenOffice team reverse-engineered them. These PDFs are often easier to understand because they explain how the pieces fit together rather than just listing byte offsets.
+   Before Microsoft published their specs, the OpenOffice team reverse-engineered them. These PDFs are often easier to understand because they explain how the pieces fit together rather than just listing byte offsets.
 
 OpenOffice's Excel File Format Documentation (PDF)
 
-Link: [excelfileformat.pdf (openoffice.org)](excelfileformat.pdf (openoffice.org))
+Link: [excelfileformat.pdf (openoffice.org)](excelfileformat.pdf "openoffice.org")
 
 Why use it: It has excellent explanations of the SST (Shared String Table) and RK (Compressed Numbers), which are the two hardest parts to parse correctly.
 
@@ -38,6 +38,6 @@ Why use it: Great visual explanations of the SAT (Sector Allocation Table) and h
 
 # Resources
 
-- Node.js Streams Documentation: 
+- Node.js Streams Documentation:
   - [How To Use Streams](https://nodejs.org/en/learn/modules/how-to-use-streams)
   - [Node.js v25.2.1 documentation - Streams](https://nodejs.org/api/stream.html)
